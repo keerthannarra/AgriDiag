@@ -27,6 +27,20 @@ class Settings(BaseSettings):
     # Hugging Face
     HF_MODEL_NAME: str = ""
 
+    # Firebase Admin
+    FIREBASE_PROJECT_ID: str = ""
+    FIREBASE_CREDENTIALS_PATH: str = ""
+    FIREBASE_SERVICE_ACCOUNT_JSON: str = ""
+
+    # Gemini AI Chat
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    CHAT_MAX_MESSAGE_LENGTH: int = 1000
+    CHAT_MAX_HISTORY_MESSAGES: int = 10
+    CHAT_MAX_OUTPUT_TOKENS: int = 700
+    CHAT_RATE_LIMIT_REQUESTS: int = 10
+    CHAT_RATE_LIMIT_WINDOW_SECONDS: int = 60
+
     # ML Config
     CONFIDENCE_THRESHOLD: float = 0.60
     MAX_IMAGE_SIZE_MB: int = 10
@@ -50,6 +64,7 @@ class Settings(BaseSettings):
         env_file=str(ENV_FILE),
         env_file_encoding="utf-8",
         case_sensitive=True,
+        extra="ignore",
     )
 
 

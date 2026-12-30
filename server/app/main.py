@@ -19,7 +19,7 @@ from app.errors import (
     unexpected_error_handler,
     validation_error_handler,
 )
-from app.routers import auth, diagnosis, history, plants, feedback
+from app.routers import auth, chat, diagnosis, history, plants, feedback
 
 
 @asynccontextmanager
@@ -74,6 +74,7 @@ if os.path.exists(settings.UPLOAD_DIR):
 
 # Routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(chat.router, prefix="/api/chat", tags=["Live Chat"])
 app.include_router(diagnosis.router, prefix="/api/diagnosis", tags=["Diagnosis"])
 app.include_router(history.router, prefix="/api/history", tags=["History"])
 app.include_router(plants.router, prefix="/api/plants", tags=["Plants & Diseases"])

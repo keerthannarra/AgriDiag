@@ -243,6 +243,54 @@
   color: white;
 }
 
+.conversation-markdown {
+  max-width: 100%;
+  padding: 13px 16px;
+  border: 1px solid #e5ebe2;
+  border-radius: 4px 16px 16px 16px;
+  background: white;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
+.conversation-markdown p {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin: 0 0 0.55rem;
+}
+
+.conversation-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.conversation-markdown ul,
+.conversation-markdown ol {
+  margin: 0.35rem 0 0.55rem 1.25rem;
+  padding: 0;
+}
+
+.conversation-markdown li + li {
+  margin-top: 0.25rem;
+}
+
+.conversation-markdown strong {
+  color: #20372e;
+}
+
+.conversation-error {
+  margin: 0 20px 10px;
+  padding: 10px 14px;
+  border: 1px solid #edc9bd;
+  border-radius: 12px;
+  background: #fff6f1;
+  color: #814a36;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
 .conversation-message-body time {
   margin: 5px 4px 0;
   color: #9ba69e;

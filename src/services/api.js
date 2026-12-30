@@ -2,7 +2,7 @@ import axios from 'axios';
 import { createMalformedResponseError, getFriendlyErrorMessage } from './errors';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -79,4 +79,10 @@ export const plantsApi = {
 export const feedbackApi = {
   submit: (data) => api.post('/feedback/', data),
   myFeedback: () => api.get('/feedback/my'),
+};
+
+export const chatApi = {
+  history: () => api.get('/chat/history'),
+  send: (message) => api.post('/chat/message', { message }),
+  clear: () => api.delete('/chat/history'),
 };

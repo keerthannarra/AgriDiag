@@ -1,12 +1,28 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import { useAuth } from '../context/AuthContext';
 import { getFriendlyErrorMessage, getValidationFieldErrors } from '../services/errors';
 import { validateLogin, isFormValid } from '../services/formValidation';
+import { getDashboardPath } from '../services/roles';
 import './Auth.css';
 
+function getFirebaseUiError(err) {
+  const code = err?.code || '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Google sign-in was cancelled.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Your browser blocked the Google sign-in popup. Please allow popups and try again.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while connecting to Google. Please try again.';
+  }
+  return getFriendlyErrorMessage(err, 'login');
+}
+
 export default function Login() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle, linkGoogleAccount, isFirebaseConfigured } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState(() => {
@@ -16,10 +32,13 @@ export default function Login() {
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [pendingLink, setPendingLink] = useState(null);
+  const [linkPassword, setLinkPassword] = useState('');
 
   const handleSubmit = async event => {
     event.preventDefault();
-    if (loading) return;
+    if (loading || googleLoading) return;
 
     const validation = validateLogin(form);
     if (!isFormValid(validation)) {
@@ -31,11 +50,48 @@ export default function Login() {
     setFieldErrors({});
     setLoading(true);
     try {
-      await login(form.email, form.password);
-      navigate('/dashboard');
+      const userData = await login(form.email, form.password);
+      navigate(getDashboardPath(userData?.role));
     } catch (requestError) {
       setError(getFriendlyErrorMessage(requestError, 'login'));
       setFieldErrors(getValidationFieldErrors(requestError));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (loading || googleLoading) return;
+    setError('');
+    setFieldErrors({});
+    setPendingLink(null);
+    setGoogleLoading(true);
+    try {
+      const userData = await loginWithGoogle();
+      navigate(getDashboardPath(userData?.role));
+    } catch (googleError) {
+      if (googleError?.code === 'ACCOUNT_LINK_REQUIRED') {
+        setPendingLink({ idToken: googleError.idToken, email: googleError.email });
+        setLinkPassword('');
+      } else {
+        setError(getFirebaseUiError(googleError));
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleLinkSubmit = async event => {
+    event.preventDefault();
+    if (!pendingLink || !linkPassword || loading) return;
+    setError('');
+    setLoading(true);
+    try {
+      const userData = await linkGoogleAccount(pendingLink.idToken, linkPassword);
+      setPendingLink(null);
+      navigate(getDashboardPath(userData?.role));
+    } catch (linkError) {
+      setError(getFriendlyErrorMessage(linkError, 'login'));
     } finally {
       setLoading(false);
     }
@@ -77,6 +133,40 @@ export default function Login() {
             </div>
           )}
 
+          {pendingLink && (
+            <form className="auth-link-box" onSubmit={handleLinkSubmit}>
+              <p>
+                An AgriDiag account already exists for <strong>{pendingLink.email}</strong>.
+                Enter your existing password to securely link your Google account.
+              </p>
+              <div className="auth-field">
+                <label htmlFor="link-password">Existing AgriDiag password</label>
+                <input
+                  id="link-password"
+                  type="password"
+                  placeholder="Enter your existing password"
+                  value={linkPassword}
+                  onChange={event => setLinkPassword(event.target.value)}
+                  required
+                  autoComplete="current-password"
+                />
+              </div>
+              <div className="auth-link-actions">
+                <button type="submit" className="btn btn-primary btn-sm" disabled={loading}>
+                  {loading ? 'Linking…' : 'Verify & link Google'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setPendingLink(null)}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+
           <form onSubmit={handleSubmit}>
             <div className="auth-field">
               <label htmlFor="login-email">Email address</label>
@@ -114,10 +204,21 @@ export default function Login() {
               />
               {fieldErrors.password && <span className="auth-field-error" id="login-password-error">{fieldErrors.password}</span>}
             </div>
-            <button type="submit" className="btn btn-primary auth-submit" disabled={loading} id="login-submit">
+            <button type="submit" className="btn btn-primary auth-submit" disabled={loading || googleLoading} id="login-submit">
               {loading ? <><span className="spinner spinner-sm" /> Signing in…</> : 'Sign in'}
             </button>
           </form>
+
+          {isFirebaseConfigured && (
+            <>
+              <div className="auth-divider"><span>or</span></div>
+              <GoogleSignInButton
+                onClick={handleGoogleSignIn}
+                disabled={loading}
+                loading={googleLoading}
+              />
+            </>
+          )}
 
           <p className="auth-switch">
             New to AgriDiag? <Link to="/register">Create an account</Link>

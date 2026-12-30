@@ -1,23 +1,36 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import { useAuth } from '../context/AuthContext';
 import { getFriendlyErrorMessage, getValidationFieldErrors } from '../services/errors';
 import { validateRegister, isFormValid } from '../services/formValidation';
+import { ROLES, getDashboardPath } from '../services/roles';
 import './Auth.css';
 
-const ROLES = [
-  { value: 'FARMER', label: 'Farmer', mark: 'F', desc: 'Identify and treat plant diseases on your farm.' },
-  { value: 'SCIENTIST', label: 'Agricultural Scientist', mark: 'S', desc: 'Research diseases and analyze agricultural data.' },
-  { value: 'AGRICULTURIST', label: 'Agriculturist', mark: 'A', desc: 'Provide expert recommendations and consultations.' },
-];
+function getFirebaseUiError(err) {
+  const code = err?.code || '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Google sign-up was cancelled.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Your browser blocked the Google sign-in popup. Please allow popups and try again.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while connecting to Google. Please try again.';
+  }
+  return getFriendlyErrorMessage(err, 'register');
+}
 
 export default function Register() {
-  const { register } = useAuth();
+  const { register, loginWithGoogle, linkGoogleAccount, isFirebaseConfigured } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'FARMER' });
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [pendingLink, setPendingLink] = useState(null);
+  const [linkPassword, setLinkPassword] = useState('');
 
   const updateForm = (field, value) => {
     setForm(current => ({ ...current, [field]: value }));
@@ -27,7 +40,7 @@ export default function Register() {
 
   const handleSubmit = async event => {
     event.preventDefault();
-    if (loading) return;
+    if (loading || googleLoading) return;
 
     const validation = validateRegister(form);
     if (!isFormValid(validation)) {
@@ -39,11 +52,48 @@ export default function Register() {
     setFieldErrors({});
     setLoading(true);
     try {
-      await register(form.name, form.email, form.password, form.role);
-      navigate('/dashboard');
+      const userData = await register(form.name, form.email, form.password, form.role);
+      navigate(getDashboardPath(userData?.role));
     } catch (requestError) {
       setError(getFriendlyErrorMessage(requestError, 'register'));
       setFieldErrors(getValidationFieldErrors(requestError));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignUp = async () => {
+    if (loading || googleLoading) return;
+    setError('');
+    setFieldErrors({});
+    setPendingLink(null);
+    setGoogleLoading(true);
+    try {
+      const userData = await loginWithGoogle();
+      navigate(getDashboardPath(userData?.role));
+    } catch (googleError) {
+      if (googleError?.code === 'ACCOUNT_LINK_REQUIRED') {
+        setPendingLink({ idToken: googleError.idToken, email: googleError.email });
+        setLinkPassword('');
+      } else {
+        setError(getFirebaseUiError(googleError));
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleLinkSubmit = async event => {
+    event.preventDefault();
+    if (!pendingLink || !linkPassword || loading) return;
+    setError('');
+    setLoading(true);
+    try {
+      const userData = await linkGoogleAccount(pendingLink.idToken, linkPassword);
+      setPendingLink(null);
+      navigate(getDashboardPath(userData?.role));
+    } catch (linkError) {
+      setError(getFriendlyErrorMessage(linkError, 'login'));
     } finally {
       setLoading(false);
     }
@@ -83,6 +133,40 @@ export default function Register() {
               <span aria-hidden="true">!</span>
               <p>{error}</p>
             </div>
+          )}
+
+          {pendingLink && (
+            <form className="auth-link-box" onSubmit={handleLinkSubmit}>
+              <p>
+                An AgriDiag account already exists for <strong>{pendingLink.email}</strong>.
+                Enter your existing password to securely link your Google account.
+              </p>
+              <div className="auth-field">
+                <label htmlFor="reg-link-password">Existing AgriDiag password</label>
+                <input
+                  id="reg-link-password"
+                  type="password"
+                  placeholder="Enter your existing password"
+                  value={linkPassword}
+                  onChange={event => setLinkPassword(event.target.value)}
+                  required
+                  autoComplete="current-password"
+                />
+              </div>
+              <div className="auth-link-actions">
+                <button type="submit" className="btn btn-primary btn-sm" disabled={loading}>
+                  {loading ? 'Linking…' : 'Verify & link Google'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setPendingLink(null)}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
           )}
 
           <form onSubmit={handleSubmit}>
@@ -159,10 +243,21 @@ export default function Register() {
               </div>
             </fieldset>
 
-            <button type="submit" className="btn btn-primary auth-submit" disabled={loading} id="register-submit">
+            <button type="submit" className="btn btn-primary auth-submit" disabled={loading || googleLoading} id="register-submit">
               {loading ? <><span className="spinner spinner-sm" /> Creating account…</> : 'Create account'}
             </button>
           </form>
+
+          {isFirebaseConfigured && (
+            <>
+              <div className="auth-divider"><span>or</span></div>
+              <GoogleSignInButton
+                onClick={handleGoogleSignUp}
+                disabled={loading}
+                loading={googleLoading}
+              />
+            </>
+          )}
 
           <p className="auth-switch">
             Already have an account? <Link to="/login">Sign in</Link>

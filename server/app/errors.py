@@ -55,6 +55,87 @@ class DiagnosisFailedError(AgriDiagError):
         )
 
 
+class AccountLinkRequiredError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "ACCOUNT_LINK_REQUIRED",
+            "An AgriDiag account with this email already exists. Enter your existing password to link your Google account.",
+            409,
+        )
+
+
+class FirebaseTokenInvalidError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "FIREBASE_TOKEN_INVALID",
+            "Google sign-in could not be verified. Please try again.",
+            401,
+        )
+
+
+class FirebaseAlreadyLinkedError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "FIREBASE_ALREADY_LINKED",
+            "This Google account is already linked to another AgriDiag account.",
+            409,
+        )
+
+
+class RoleAlreadyAssignedError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "ROLE_ALREADY_ASSIGNED",
+            "Your account already has an assigned role and cannot be changed.",
+            409,
+        )
+
+
+class InvalidRoleSelectionError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "INVALID_ROLE_SELECTION",
+            "Please select a valid role: Farmer, Agriculturist, or Scientist.",
+            400,
+        )
+
+
+class RateLimitedError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "RATE_LIMITED",
+            "You've sent too many messages in a short time. Please wait a moment before trying again.",
+            429,
+        )
+
+
+class GeminiQuotaExceededError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "GEMINI_QUOTA_EXCEEDED",
+            "The AI assistant has reached its free-tier usage limit for now. Please wait a moment and try again.",
+            429,
+        )
+
+
+class ChatUnavailableError(AgriDiagError):
+    def __init__(self):
+        super().__init__(
+            "CHAT_UNAVAILABLE",
+            "The AI agricultural assistant is not configured yet. Please set GEMINI_API_KEY and try again.",
+            503,
+        )
+
+
+class MessageTooLongError(AgriDiagError):
+    def __init__(self, max_length: int):
+        super().__init__(
+            "MESSAGE_TOO_LONG",
+            f"Please keep your message under {max_length} characters.",
+            400,
+        )
+
+
 def _http_error_message(status_code: int, detail: object, path: str) -> tuple[str, str]:
     text = str(detail).lower() if isinstance(detail, (str, int)) else ""
 

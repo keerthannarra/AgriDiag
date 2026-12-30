@@ -269,36 +269,39 @@ DISEASES_DATA = [
 ]
 
 
+async def seed_if_empty():
+    async with SessionLocal() as session:
+        # Seed plants
+        existing_plants = await session.scalar(
+            select(func.count()).select_from(Plant)
+        )
+        if existing_plants == 0:
+            print("Seeding plants...")
+            session.add_all(Plant(**plant_data) for plant_data in PLANTS_DATA)
+            print(f"Inserted {len(PLANTS_DATA)} plants")
+        else:
+            print(f"Plants already seeded ({existing_plants} records)")
+
+        # Seed diseases
+        existing_diseases = await session.scalar(
+            select(func.count()).select_from(Disease)
+        )
+        if existing_diseases == 0:
+            print("Seeding diseases...")
+            session.add_all(
+                Disease(**disease_data) for disease_data in DISEASES_DATA
+            )
+            print(f"Inserted {len(DISEASES_DATA)} diseases")
+        else:
+            print(f"Diseases already seeded ({existing_diseases} records)")
+        await session.commit()
+
+
 async def seed_database():
     await init_db()
     try:
-        async with SessionLocal() as session:
-            # Seed plants
-            existing_plants = await session.scalar(
-                select(func.count()).select_from(Plant)
-            )
-            if existing_plants == 0:
-                print("🌿 Seeding plants...")
-                session.add_all(Plant(**plant_data) for plant_data in PLANTS_DATA)
-                print(f"   ✅ Inserted {len(PLANTS_DATA)} plants")
-            else:
-                print(f"   ⚠️  Plants already seeded ({existing_plants} records)")
-
-            # Seed diseases
-            existing_diseases = await session.scalar(
-                select(func.count()).select_from(Disease)
-            )
-            if existing_diseases == 0:
-                print("🦠 Seeding diseases...")
-                session.add_all(
-                    Disease(**disease_data) for disease_data in DISEASES_DATA
-                )
-                print(f"   ✅ Inserted {len(DISEASES_DATA)} diseases")
-            else:
-                print(f"   ⚠️  Diseases already seeded ({existing_diseases} records)")
-            await session.commit()
-
-        print("\n✅ Database seeding complete!")
+        await seed_if_empty()
+        print("\nDatabase seeding complete!")
     finally:
         await close_db()
 

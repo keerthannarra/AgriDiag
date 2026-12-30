@@ -35,6 +35,9 @@ async def init_db() -> None:
         await connection.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(32) NOT NULL DEFAULT 'local'"))
         await connection.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE"))
         await connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_firebase_uid ON users (firebase_uid)"))
+    from seed import seed_if_empty
+
+    await seed_if_empty()
     print("[OK] Connected to PostgreSQL")
 
 

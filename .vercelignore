@@ -1,0 +1,8 @@
+server/
+node_modules/
+.git/
+.env
+.env.local
+.vercel/
+dist/
+AgriDiag_PRD.docx

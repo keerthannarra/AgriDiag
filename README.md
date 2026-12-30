@@ -2,21 +2,21 @@
 
 > **AI-Powered Plant Disease Diagnosis & Agricultural Knowledge Platform**
 
-AgriDiag helps farmers, scientists, and agriculturists rapidly identify plant diseases from leaf images using a CNN-based machine learning model via Hugging Face. It provides treatment recommendations, prevention strategies, and a comprehensive plant/disease knowledge database.
+AgriDiag helps farmers, agriculturists, and agricultural scientists rapidly identify plant diseases from leaf images using a local Hugging Face CNN model, manage diagnosis history, browse a plant/disease knowledge base, and get agriculture-only guidance from a Gemini-powered AI assistant.
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-React Frontend (Vite)
+React Frontend (Vite + Firebase Auth)
         │
         ▼ REST / HTTPS
-FastAPI Backend (Python)  ←  Auth + Diagnosis API + ML Inference
+FastAPI Backend (Python 3.11)  ←  JWT + Firebase Auth + Diagnosis + Gemini AI Chat
         │
-   ┌────┴────┐
-   ▼         ▼
-PostgreSQL Hugging Face CNN Model
+   ┌────┼───────────────┐
+   ▼    ▼               ▼
+PostgreSQL   Hugging Face CNN   Google Gemini API
 ```
 
 ---
@@ -25,12 +25,13 @@ PostgreSQL Hugging Face CNN Model
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React 18 + Vite, React Router v6 |
-| Styling | Vanilla CSS with design system |
+| Frontend | React 18 + Vite, React Router v6, `react-markdown`, Axios |
+| Styling | Vanilla CSS with custom design system |
+| Auth | Dual Auth: JWT (`python-jose` + `passlib[bcrypt]`) + Firebase Authentication (Google Sign-In) |
 | Backend | Python 3.11 + FastAPI |
-| Database | PostgreSQL + SQLAlchemy (async) |
-| Auth | JWT (python-jose) + passlib[bcrypt] |
-| ML Inference | Hugging Face Transformers + PyTorch (local) |
+| Database | PostgreSQL + SQLAlchemy (async / `asyncpg`) |
+| ML Inference | Hugging Face Transformers + PyTorch (local CNN model) |
+| AI Assistant | Google Gemini API (`google-genai`, `gemini-2.5-flash`) with domain guardrails & RAG |
 | Image Processing | Pillow |
 
 ---
@@ -38,30 +39,34 @@ PostgreSQL Hugging Face CNN Model
 ## 📁 Project Structure
 
 ```
-agridiag-dev/
-├── frontend/               # React + Vite application
-│   ├── src/
-│   │   ├── components/     # Reusable UI components
-│   │   ├── pages/          # Route pages
-│   │   ├── context/        # React context (auth)
-│   │   ├── hooks/          # Custom hooks
-│   │   └── services/       # API client (Axios)
-│   ├── index.html
-│   └── package.json
-├── server/                 # FastAPI application
+AgriDiag/
+├── src/                        # React + Vite frontend
+│   ├── components/             # Navbar, Footer, ProtectedRoute, PublicOnlyRoute, GoogleSignInButton
+│   ├── context/                # AuthContext (3-state: loading, authenticated, unauthenticated)
+│   ├── pages/                  # Home, Login, Register, SelectRole, Dashboard, Diagnose, Results, History, PlantDatabase, LiveChat, FAQ, Blog, Feedback, DirectModel
+│   └── services/               # Axios API client, Firebase client SDK, role routing, error/form helpers
+├── server/                     # FastAPI backend
 │   ├── app/
-│   │   ├── main.py         # FastAPI app entry point
-│   │   ├── config.py       # Settings (pydantic-settings)
-│   │   ├── database.py     # PostgreSQL / SQLAlchemy init
-│   │   ├── models/         # SQLAlchemy ORM models
-│   │   ├── routers/        # API route handlers
-│   │   ├── services/       # Business logic
-│   │   ├── ml/             # ML inference + preprocessing
-│   │   └── middleware/     # Auth dependencies
-│   ├── seed.py             # Database seeding script
+│   │   ├── main.py             # FastAPI entry point & lifespan
+│   │   ├── config.py           # Pydantic settings (.env)
+│   │   ├── database.py         # Async SQLAlchemy init, schema updates, auto-seed
+│   │   ├── errors.py           # Structured error codes & handlers
+│   │   ├── models/             # User, Diagnosis, Plant, Disease, Feedback, ChatMessage
+│   │   ├── routers/            # auth, chat, diagnosis, history, plants, feedback
+│   │   ├── services/           # auth_service, firebase_service, chat_service, chat_knowledge, diagnosis_service
+│   │   └── ml/                 # Local Hugging Face inference, preprocessing & model weights
+│   ├── tests/                  # Backend unit tests (unittest)
+│   ├── seed.py                 # Idempotent Plant & Disease database seeder
+│   ├── Dockerfile              # Production container (Python 3.11 + CPU PyTorch)
+│   ├── railway.toml            # Optional Railway config
 │   └── requirements.txt
-├── README.md
-└── CONTEXT.md
+├── compose.yaml                # Local PostgreSQL Docker Compose setup
+├── render.yaml                 # Render Blueprint (FastAPI Docker service + PostgreSQL)
+├── vercel.json                 # Vercel SPA rewrites + /api & /uploads proxy
+├── .env.example                # Environment variable template
+├── package.json
+├── vite.config.js
+└── README.md
 ```
 
 ---
@@ -71,20 +76,27 @@ agridiag-dev/
 ### Prerequisites
 - Node.js 18+
 - Python 3.11+
-- PostgreSQL 14+
-- Hugging Face account (for API token)
+- PostgreSQL 14+ (or Docker Desktop)
+- Firebase project (with Google Sign-In enabled)
+- Google Gemini API key (free tier via Google AI Studio)
 
-### Backend Setup
+### 1. Environment Configuration
+Copy `.env.example` to `.env` in the repository root and configure:
+- `DATABASE_URL` (defaults to the local Docker Compose PostgreSQL URL)
+- `SECRET_KEY` (JWT signing secret)
+- `HF_MODEL_NAME=app/ml/models/plant-disease-model`
+- `FIREBASE_PROJECT_ID` and `VITE_FIREBASE_*` (from your Firebase Web App config)
+- `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-2.5-flash`
 
-Start the local PostgreSQL database from the repository root:
+### 2. Database & Backend Setup
+
+Start local PostgreSQL from the repository root:
 
 ```bash
 docker compose up -d db
 ```
 
-The app's development database URL matches this container by default. To use a
-different or hosted PostgreSQL instance, set `DATABASE_URL` in the repository-root `.env`.
-The Compose credentials are for local development only.
+Install Python dependencies and run the FastAPI server from `server/`:
 
 ```bash
 cd server
@@ -96,11 +108,7 @@ source .venv/bin/activate
 
 pip install -r requirements.txt
 
-# Create the repository-root .env and configure your PostgreSQL URL and JWT secret.
-# Set HF_MODEL_NAME to the directory containing your locally installed model files.
-# DATABASE_URL=postgresql+asyncpg://postgres:password@localhost:5432/agridiag
-
-# Seed the database with plant/disease data
+# Optional: seed manually (startup also seeds automatically if tables are empty)
 python seed.py
 
 # Run the development server
@@ -109,67 +117,57 @@ uvicorn app.main:app --reload --port 8000
 
 API docs available at: http://localhost:8000/docs
 
-### Frontend Setup
+### 3. Frontend Setup
+
+From the repository root:
 
 ```bash
-cd frontend
 npm install
 npm run dev
 ```
 
 Frontend available at: http://localhost:5173
 
+### 4. Running Tests
+
+```bash
+# Backend unit tests (from server/)
+python -m unittest discover -s tests -v
+
+# Frontend production build (from repo root)
+npm run build
+```
+
 ---
 
-## 🔐 User Roles
+## 🔐 Authentication & User Roles
 
-| Role | Capabilities |
-|------|-------------|
-| **FARMER** | Diagnosis, History, Plant DB, FAQ, Feedback, Blog, Live Chat, Direct Model |
-| **SCIENTIST** | All farmer features + Disease Insights panel |
-| **AGRICULTURIST** | All farmer features + Recommendations panel |
+AgriDiag supports **both** traditional Email/Password accounts and **Google Sign-In (Firebase)** without duplicating accounts:
+- **Public-only route guard**: Authenticated users visiting `/login` or `/register` are automatically redirected to their role-specific dashboard.
+- **New Google users**: Redirected to `/select-role` to choose `FARMER`, `AGRICULTURIST`, or `SCIENTIST` once (never defaulted to `FARMER`, and immutable once assigned).
+- **Account linking**: If a Google user's email matches an existing local account, AgriDiag requires verifying the existing password (`/api/auth/firebase/link-account`) rather than silently merging accounts.
+
+| Role | Dashboard Route | Capabilities |
+|------|----------------|-------------|
+| **FARMER** | `/dashboard/farmer` | Diagnosis, History, Plant Library, Gemini AI Chat (simple step-by-step guidance), FAQ, Feedback, Field Journal, Direct Model |
+| **AGRICULTURIST** | `/dashboard/agriculturist` | All core features + technical crop, soil, and nutrient management guidance |
+| **SCIENTIST** | `/dashboard/scientist` | All core features + scientific, research-oriented AI guidance |
 
 ---
 
-## 🌿 Core Features
+## 🤖 Gemini AI Agricultural Assistant
 
-### MVP (Phase 1-3)
-- ✅ Public home page with product introduction
-- ✅ User registration & login (role-based)
-- ✅ Leaf image upload & CNN disease diagnosis
-- ✅ Diagnosis results with confidence score
-- ✅ Treatment & prevention recommendations
-- ✅ Diagnosis history (search, filter, delete)
-- ✅ Interactive plant & disease database
-- ✅ FAQ page
-- ✅ Feedback system
-
-### Advanced (Phase 4)
-- ✅ Blog & educational resources
-- ✅ Live chat support (FastAPI WebSocket)
-- ✅ Direct model interaction
+Live Chat (`/chat`) uses Google Gemini (`gemini-2.5-flash`) exclusively through the FastAPI backend (`/api/chat/*`):
+- **Strict domain guardrails**: Multi-layer input validation (blocks prompt injection, system-prompt extraction, role-override attempts, and off-topic queries), strict system instructions, and output leak checks.
+- **Role-aware responses**: Adapts tone and depth based on the authenticated user's database role.
+- **Application & DB RAG**: Retrieves relevant AgriDiag feature docs and matching `Plant`/`Disease` records from PostgreSQL as untrusted reference context.
+- **Free-tier optimization & security**: Per-user sliding-window rate limiting, 1,000-character message limit, concise 10-message context window, graceful HTTP `429` quota handling, and PostgreSQL chat history persistence.
 
 ---
 
 ## 🤗 Hugging Face Model
 
-AgriDiag loads the Transformers model exclusively from a local directory. It
-does not download model files at runtime. Set `HF_MODEL_NAME` in the
-repository-root `.env` to the directory containing the model files:
-
-```env
-HF_MODEL_NAME=/absolute/path/to/your/local/model-directory
-```
-
-Replace the example with the actual model directory on your machine. The path
-can be absolute or relative to `server/`. The directory must contain
-`config.json`, `preprocessor_config.json`, and model weights (`model.safetensors`
-or `pytorch_model.bin`). Safetensors are preferred. Hugging Face repository IDs
-are not local paths and are rejected. Model weights are not included in this
-repository; predictions will report the missing local directory or files until
-you provide a complete model directory. With the current PyTorch 2.2 setup,
-use `model.safetensors`; newer Transformers versions block loading legacy
-`.bin` weights with older PyTorch versions.
+AgriDiag loads the Transformers CNN model exclusively from a local directory (`HF_MODEL_NAME`, e.g. `app/ml/models/plant-disease-model` relative to `server/`). The directory must contain `config.json`, `preprocessor_config.json`, and `model.safetensors`.
 
 ---
 
@@ -178,15 +176,26 @@ use `model.safetensors`; newer Transformers versions block loading legacy
 ### Authentication
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login and get JWT |
-| POST | `/api/auth/logout` | Logout (client-side token deletion) |
+| POST | `/api/auth/register` | Register new email/password user and get JWT |
+| POST | `/api/auth/login` | Login with email/password and get JWT |
+| POST | `/api/auth/firebase` | Verify Firebase ID token and login/register |
+| POST | `/api/auth/firebase/link-account` | Link Google account after verifying local password |
+| POST | `/api/auth/firebase/link` | Link Google account for an authenticated user |
+| POST | `/api/auth/select-role` | One-time role selection (`FARMER`, `AGRICULTURIST`, `SCIENTIST`) |
+| POST | `/api/auth/logout` | Logout |
 | GET | `/api/auth/me` | Get current user info |
+
+### Live Chat (Gemini AI)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/chat/history` | Get user's saved chat history |
+| POST | `/api/chat/message` | Send a message to the agricultural AI assistant |
+| DELETE | `/api/chat/history` | Clear user's chat history |
 
 ### Diagnosis
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/diagnosis/predict` | Upload image and get diagnosis |
+| POST | `/api/diagnosis/predict` | Upload leaf image and get CNN diagnosis |
 | GET | `/api/diagnosis/{id}` | Get diagnosis by ID |
 | DELETE | `/api/diagnosis/{id}` | Delete a diagnosis |
 
@@ -200,44 +209,33 @@ use `model.safetensors`; newer Transformers versions block loading legacy
 ### Plants & Diseases
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/plants` | List all plants |
+| GET | `/api/plants/` | List all plants |
 | GET | `/api/plants/{id}` | Get plant details |
 | GET | `/api/plants/search?q=` | Search plants |
-| GET | `/api/diseases` | List all diseases |
-| GET | `/api/diseases/{id}` | Get disease details |
+| GET | `/api/plants/diseases/all` | List all diseases |
+| GET | `/api/plants/diseases/{id}` | Get disease details |
 
 ### Feedback
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/feedback` | Submit feedback |
+| POST | `/api/feedback/` | Submit feedback |
 | GET | `/api/feedback/my` | Get user's feedback |
 
 ---
 
-## 🔒 Security
+## 🌐 Deployment
 
-- Passwords hashed with bcrypt
-- JWT tokens with expiry (7 days default)
-- Role-based access control (backend-enforced)
-- CORS configured for allowed origins
-- File upload validation (type, size)
-- Input validation via Pydantic
-
----
-
-## 🚀 Deployment
-
-| Service | Provider |
-|---------|---------|
-| Frontend | Vercel |
-| Backend (FastAPI) | Render |
-| Database | PostgreSQL |
+| Service | Provider | Live URL / Config |
+|---------|----------|-------------------|
+| Frontend | Vercel | https://agridiag-ruby.vercel.app ([vercel.json](vercel.json)) |
+| Backend (FastAPI) | Render | https://agridiag-api.onrender.com ([render.yaml](render.yaml), [server/Dockerfile](server/Dockerfile)) |
+| Database | Render PostgreSQL | Managed `agridiag-db` in [render.yaml](render.yaml) |
 
 ---
 
 ## ⚠️ Disclaimer
 
-AI-assisted diagnosis: Results are generated using a machine learning model and are intended for informational and early-detection purposes only. For uncertain or severe cases, consult a qualified agricultural professional.
+AI-assisted diagnosis and chat guidance are intended for informational and early-detection purposes only. For uncertain or severe crop issues, or before applying chemical treatments, consult a qualified agricultural professional.
 
 ---
 

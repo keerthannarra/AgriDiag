@@ -1,0 +1,90 @@
+{
+  "arch": "efficientnet_b0",
+  "test_samples": 10849,
+  "test_accuracy": 0.95834,
+  "macro_precision": 0.95507,
+  "macro_recall": 0.9358,
+  "macro_f1": 0.94354,
+  "weighted_precision": 0.95884,
+  "weighted_recall": 0.95834,
+  "weighted_f1": 0.95784,
+  "mean_inference_ms": 47.32,
+  "model_size_mb": 15.76,
+  "top_confused_pairs": [
+    {
+      "true_class": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "predicted_class": "Corn_(maize)___Northern_Leaf_Blight",
+      "count": 28
+    },
+    {
+      "true_class": "Tomato___Target_Spot",
+      "predicted_class": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "count": 22
+    },
+    {
+      "true_class": "Tomato___Early_blight",
+      "predicted_class": "Tomato___Late_blight",
+      "count": 19
+    },
+    {
+      "true_class": "Tomato___Target_Spot",
+      "predicted_class": "Tomato___healthy",
+      "count": 17
+    },
+    {
+      "true_class": "Tomato___Late_blight",
+      "predicted_class": "Tomato___Early_blight",
+      "count": 14
+    },
+    {
+      "true_class": "Apple___Apple_scab",
+      "predicted_class": "Apple___healthy",
+      "count": 12
+    },
+    {
+      "true_class": "Tomato___Septoria_leaf_spot",
+      "predicted_class": "Tomato___Bacterial_spot",
+      "count": 11
+    },
+    {
+      "true_class": "Grape___Esca_(Black_Measles)",
+      "predicted_class": "Grape___Black_rot",
+      "count": 9
+    },
+    {
+      "true_class": "Tomato___Septoria_leaf_spot",
+      "predicted_class": "Tomato___Early_blight",
+      "count": 9
+    },
+    {
+      "true_class": "Peach___Bacterial_spot",
+      "predicted_class": "Peach___healthy",
+      "count": 8
+    },
+    {
+      "true_class": "Peach___Bacterial_spot",
+      "predicted_class": "Pepper,_bell___Bacterial_spot",
+      "count": 8
+    },
+    {
+      "true_class": "Tomato___Leaf_Mold",
+      "predicted_class": "Tomato___Septoria_leaf_spot",
+      "count": 8
+    },
+    {
+      "true_class": "Tomato___Tomato_mosaic_virus",
+      "predicted_class": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "count": 8
+    },
+    {
+      "true_class": "Grape___Black_rot",
+      "predicted_class": "Grape___Esca_(Black_Measles)",
+      "count": 7
+    },
+    {
+      "true_class": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "predicted_class": "Tomato___Target_Spot",
+      "count": 7
+    }
+  ]
+}

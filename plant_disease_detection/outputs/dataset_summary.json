@@ -1,0 +1,424 @@
+{
+  "dataset_root": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection",
+  "num_classes": 38,
+  "classes": [
+    "Apple___Apple_scab",
+    "Apple___Black_rot",
+    "Apple___Cedar_apple_rust",
+    "Apple___healthy",
+    "Blueberry___healthy",
+    "Cherry_(including_sour)___Powdery_mildew",
+    "Cherry_(including_sour)___healthy",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+    "Corn_(maize)___Common_rust_",
+    "Corn_(maize)___Northern_Leaf_Blight",
+    "Corn_(maize)___healthy",
+    "Grape___Black_rot",
+    "Grape___Esca_(Black_Measles)",
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+    "Grape___healthy",
+    "Orange___Haunglongbing_(Citrus_greening)",
+    "Peach___Bacterial_spot",
+    "Peach___healthy",
+    "Pepper,_bell___Bacterial_spot",
+    "Pepper,_bell___healthy",
+    "Potato___Early_blight",
+    "Potato___Late_blight",
+    "Potato___healthy",
+    "Raspberry___healthy",
+    "Soybean___healthy",
+    "Squash___Powdery_mildew",
+    "Strawberry___Leaf_scorch",
+    "Strawberry___healthy",
+    "Tomato___Bacterial_spot",
+    "Tomato___Early_blight",
+    "Tomato___Late_blight",
+    "Tomato___Leaf_Mold",
+    "Tomato___Septoria_leaf_spot",
+    "Tomato___Spider_mites Two-spotted_spider_mite",
+    "Tomato___Target_Spot",
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+    "Tomato___Tomato_mosaic_virus",
+    "Tomato___healthy"
+  ],
+  "label_alignment": {
+    "train_class_count": 38,
+    "test_class_count": 38,
+    "matched_class_count": 38,
+    "labels_match_exactly": true,
+    "only_in_train": [],
+    "only_in_test": []
+  },
+  "total_valid_images": 54305,
+  "train_valid_images": 43456,
+  "test_valid_images": 10849,
+  "corrupted_count": 0,
+  "corrupted_files": [],
+  "class_distribution": {
+    "train_min": 122,
+    "train_max": 4406,
+    "train_mean": 1143.58,
+    "train_median": 874.5,
+    "train_imbalance_ratio": 36.11,
+    "is_imbalanced": true
+  },
+  "image_dimensions": {
+    "min_width": 256,
+    "max_width": 256,
+    "min_height": 256,
+    "max_height": 256,
+    "most_common_size": [
+      [
+        [
+          256,
+          256
+        ],
+        54305
+      ]
+    ]
+  },
+  "duplicates_and_overlap": {
+    "exact_train_test_overlapping_hashes": 4,
+    "exact_train_test_overlapping_test_files": 4,
+    "exact_duplicates_within_train": 15,
+    "exact_duplicates_within_test": 2,
+    "perceptual_dhash_train_test_overlapping_hashes": 6,
+    "perceptual_dhash_train_test_overlapping_test_files": 6,
+    "exact_overlap_examples": [
+      {
+        "sha256": "2aeb7479e975df37dfb54aa7b403f57f2ad90b018c37809e572a2a932f55d2a7",
+        "train_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\train\\Tomato___Late_blight\\e5d707cd-077c-43af-bda9-6138e516ff51___GHLB2 Leaf 8999.JPG",
+        "train_class": "Tomato___Late_blight",
+        "test_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\test\\Tomato___Late_blight\\5f21282c-e2ef-4c4a-ace1-b5701fe7effc___GHLB2 Leaf 8999.JPG",
+        "test_class": "Tomato___Late_blight"
+      },
+      {
+        "sha256": "372bc4a6e18895011eaa18638acf8cdd83db9c5909af02cd833263d5cfeb0cbe",
+        "train_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\train\\Apple___healthy\\3673d121-b5de-481c-b057-d4ee5b4959b1___RS_HL 6269.JPG",
+        "train_class": "Apple___healthy",
+        "test_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\test\\Apple___healthy\\1ab5e019-e5f0-4d8e-a252-94cb0aab8b0a___RS_HL 6269.JPG",
+        "test_class": "Apple___healthy"
+      },
+      {
+        "sha256": "61f6fa6195ef5c59c4918a292c641d4cd3d2d31ff051dcd0f36a625daf93f5ef",
+        "train_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\train\\Tomato___healthy\\cfd491d6-4af5-4728-8f0e-0d330a07174a___GH_HL Leaf 482.2.JPG",
+        "train_class": "Tomato___healthy",
+        "test_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\test\\Tomato___healthy\\1af0bfe1-4bcf-4b8b-be66-5d0953eb647e___GH_HL Leaf 482.2.JPG",
+        "test_class": "Tomato___healthy"
+      },
+      {
+        "sha256": "6b242d89b134aa87000f8397d0e85f8448e3b3d607d3b7951cf69a2f3e92b0e2",
+        "train_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\train\\Apple___healthy\\acb21cc2-8d65-4880-a7bb-dcc1eab1564b___RS_HL 6272.JPG",
+        "train_class": "Apple___healthy",
+        "test_sample": "C:\\Users\\Dell\\Downloads\\Disease_Detection\\Plant_Disease Detection\\test\\Apple___healthy\\3d075f90-7002-4c45-abc0-4f35ee49aa79___RS_HL 6272.JPG",
+        "test_class": "Apple___healthy"
+      }
+    ]
+  },
+  "per_class": [
+    {
+      "class_name": "Apple___Apple_scab",
+      "train_count": 504,
+      "test_count": 126,
+      "total_count": 630,
+      "train_pct": 1.16,
+      "test_pct": 1.161
+    },
+    {
+      "class_name": "Apple___Black_rot",
+      "train_count": 497,
+      "test_count": 124,
+      "total_count": 621,
+      "train_pct": 1.144,
+      "test_pct": 1.143
+    },
+    {
+      "class_name": "Apple___Cedar_apple_rust",
+      "train_count": 220,
+      "test_count": 55,
+      "total_count": 275,
+      "train_pct": 0.506,
+      "test_pct": 0.507
+    },
+    {
+      "class_name": "Apple___healthy",
+      "train_count": 1316,
+      "test_count": 329,
+      "total_count": 1645,
+      "train_pct": 3.028,
+      "test_pct": 3.033
+    },
+    {
+      "class_name": "Blueberry___healthy",
+      "train_count": 1202,
+      "test_count": 300,
+      "total_count": 1502,
+      "train_pct": 2.766,
+      "test_pct": 2.765
+    },
+    {
+      "class_name": "Cherry_(including_sour)___Powdery_mildew",
+      "train_count": 842,
+      "test_count": 210,
+      "total_count": 1052,
+      "train_pct": 1.938,
+      "test_pct": 1.936
+    },
+    {
+      "class_name": "Cherry_(including_sour)___healthy",
+      "train_count": 684,
+      "test_count": 170,
+      "total_count": 854,
+      "train_pct": 1.574,
+      "test_pct": 1.567
+    },
+    {
+      "class_name": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "train_count": 411,
+      "test_count": 102,
+      "total_count": 513,
+      "train_pct": 0.946,
+      "test_pct": 0.94
+    },
+    {
+      "class_name": "Corn_(maize)___Common_rust_",
+      "train_count": 954,
+      "test_count": 238,
+      "total_count": 1192,
+      "train_pct": 2.195,
+      "test_pct": 2.194
+    },
+    {
+      "class_name": "Corn_(maize)___Northern_Leaf_Blight",
+      "train_count": 788,
+      "test_count": 197,
+      "total_count": 985,
+      "train_pct": 1.813,
+      "test_pct": 1.816
+    },
+    {
+      "class_name": "Corn_(maize)___healthy",
+      "train_count": 930,
+      "test_count": 232,
+      "total_count": 1162,
+      "train_pct": 2.14,
+      "test_pct": 2.138
+    },
+    {
+      "class_name": "Grape___Black_rot",
+      "train_count": 944,
+      "test_count": 236,
+      "total_count": 1180,
+      "train_pct": 2.172,
+      "test_pct": 2.175
+    },
+    {
+      "class_name": "Grape___Esca_(Black_Measles)",
+      "train_count": 1107,
+      "test_count": 276,
+      "total_count": 1383,
+      "train_pct": 2.547,
+      "test_pct": 2.544
+    },
+    {
+      "class_name": "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+      "train_count": 861,
+      "test_count": 215,
+      "total_count": 1076,
+      "train_pct": 1.981,
+      "test_pct": 1.982
+    },
+    {
+      "class_name": "Grape___healthy",
+      "train_count": 339,
+      "test_count": 84,
+      "total_count": 423,
+      "train_pct": 0.78,
+      "test_pct": 0.774
+    },
+    {
+      "class_name": "Orange___Haunglongbing_(Citrus_greening)",
+      "train_count": 4406,
+      "test_count": 1101,
+      "total_count": 5507,
+      "train_pct": 10.139,
+      "test_pct": 10.148
+    },
+    {
+      "class_name": "Peach___Bacterial_spot",
+      "train_count": 1838,
+      "test_count": 459,
+      "total_count": 2297,
+      "train_pct": 4.23,
+      "test_pct": 4.231
+    },
+    {
+      "class_name": "Peach___healthy",
+      "train_count": 288,
+      "test_count": 72,
+      "total_count": 360,
+      "train_pct": 0.663,
+      "test_pct": 0.664
+    },
+    {
+      "class_name": "Pepper,_bell___Bacterial_spot",
+      "train_count": 798,
+      "test_count": 199,
+      "total_count": 997,
+      "train_pct": 1.836,
+      "test_pct": 1.834
+    },
+    {
+      "class_name": "Pepper,_bell___healthy",
+      "train_count": 1183,
+      "test_count": 295,
+      "total_count": 1478,
+      "train_pct": 2.722,
+      "test_pct": 2.719
+    },
+    {
+      "class_name": "Potato___Early_blight",
+      "train_count": 800,
+      "test_count": 200,
+      "total_count": 1000,
+      "train_pct": 1.841,
+      "test_pct": 1.843
+    },
+    {
+      "class_name": "Potato___Late_blight",
+      "train_count": 800,
+      "test_count": 200,
+      "total_count": 1000,
+      "train_pct": 1.841,
+      "test_pct": 1.843
+    },
+    {
+      "class_name": "Potato___healthy",
+      "train_count": 122,
+      "test_count": 30,
+      "total_count": 152,
+      "train_pct": 0.281,
+      "test_pct": 0.277
+    },
+    {
+      "class_name": "Raspberry___healthy",
+      "train_count": 297,
+      "test_count": 74,
+      "total_count": 371,
+      "train_pct": 0.683,
+      "test_pct": 0.682
+    },
+    {
+      "class_name": "Soybean___healthy",
+      "train_count": 4072,
+      "test_count": 1018,
+      "total_count": 5090,
+      "train_pct": 9.37,
+      "test_pct": 9.383
+    },
+    {
+      "class_name": "Squash___Powdery_mildew",
+      "train_count": 1468,
+      "test_count": 367,
+      "total_count": 1835,
+      "train_pct": 3.378,
+      "test_pct": 3.383
+    },
+    {
+      "class_name": "Strawberry___Leaf_scorch",
+      "train_count": 888,
+      "test_count": 221,
+      "total_count": 1109,
+      "train_pct": 2.043,
+      "test_pct": 2.037
+    },
+    {
+      "class_name": "Strawberry___healthy",
+      "train_count": 365,
+      "test_count": 91,
+      "total_count": 456,
+      "train_pct": 0.84,
+      "test_pct": 0.839
+    },
+    {
+      "class_name": "Tomato___Bacterial_spot",
+      "train_count": 1702,
+      "test_count": 425,
+      "total_count": 2127,
+      "train_pct": 3.917,
+      "test_pct": 3.917
+    },
+    {
+      "class_name": "Tomato___Early_blight",
+      "train_count": 800,
+      "test_count": 200,
+      "total_count": 1000,
+      "train_pct": 1.841,
+      "test_pct": 1.843
+    },
+    {
+      "class_name": "Tomato___Late_blight",
+      "train_count": 1528,
+      "test_count": 381,
+      "total_count": 1909,
+      "train_pct": 3.516,
+      "test_pct": 3.512
+    },
+    {
+      "class_name": "Tomato___Leaf_Mold",
+      "train_count": 762,
+      "test_count": 190,
+      "total_count": 952,
+      "train_pct": 1.753,
+      "test_pct": 1.751
+    },
+    {
+      "class_name": "Tomato___Septoria_leaf_spot",
+      "train_count": 1417,
+      "test_count": 354,
+      "total_count": 1771,
+      "train_pct": 3.261,
+      "test_pct": 3.263
+    },
+    {
+      "class_name": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "train_count": 1341,
+      "test_count": 335,
+      "total_count": 1676,
+      "train_pct": 3.086,
+      "test_pct": 3.088
+    },
+    {
+      "class_name": "Tomato___Target_Spot",
+      "train_count": 1124,
+      "test_count": 280,
+      "total_count": 1404,
+      "train_pct": 2.587,
+      "test_pct": 2.581
+    },
+    {
+      "class_name": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+      "train_count": 4286,
+      "test_count": 1071,
+      "total_count": 5357,
+      "train_pct": 9.863,
+      "test_pct": 9.872
+    },
+    {
+      "class_name": "Tomato___Tomato_mosaic_virus",
+      "train_count": 299,
+      "test_count": 74,
+      "total_count": 373,
+      "train_pct": 0.688,
+      "test_pct": 0.682
+    },
+    {
+      "class_name": "Tomato___healthy",
+      "train_count": 1273,
+      "test_count": 318,
+      "total_count": 1591,
+      "train_pct": 2.929,
+      "test_pct": 2.931
+    }
+  ]
+}

@@ -14,6 +14,7 @@ engine = create_async_engine(
     settings.ASYNC_DATABASE_URL,
     pool_pre_ping=True,
     hide_parameters=True,
+    connect_args={"timeout": 15},
 )
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 

@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -25,7 +26,12 @@ from app.routers import auth, chat, diagnosis, history, plants, feedback
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize database on startup."""
-    await init_db()
+    try:
+        await init_db()
+    except Exception as exc:
+        logging.getLogger("agridiag.startup").error(
+            "Database initialization failed on startup: %s", exc
+        )
     # Ensure upload directory exists
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     try:

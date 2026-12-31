@@ -6,4 +6,4 @@ __pycache__/
 uploads/
 .env
 tests/
-app/ml/models/plant-disease-model/pytorch_model.bin
+app/ml/models/plant-disease-model/

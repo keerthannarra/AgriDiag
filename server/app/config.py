@@ -24,8 +24,9 @@ class Settings(BaseSettings):
     # CORS — stored as comma-separated string in .env, parsed below
     ALLOWED_ORIGINS_STR: str = "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
 
-    # Hugging Face
-    HF_MODEL_NAME: str = ""
+    # Custom Plant Disease Model
+    CUSTOM_MODEL_PATH: str = "app/ml/models/custom/efficientnet_b0_best.pth"
+    CUSTOM_MODEL_METADATA_PATH: str = "app/ml/models/custom/efficientnet_b0_metadata.json"
 
     # Firebase Admin
     FIREBASE_PROJECT_ID: str = ""
@@ -42,7 +43,7 @@ class Settings(BaseSettings):
     CHAT_RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     # ML Config
-    CONFIDENCE_THRESHOLD: float = 0.60
+    CONFIDENCE_THRESHOLD: float = 0.70
     MAX_IMAGE_SIZE_MB: int = 10
 
     # File Upload

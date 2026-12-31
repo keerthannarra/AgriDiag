@@ -1,8 +1,11 @@
 import asyncio
 import io
+import json
+import math
+import threading
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-import threading
 from typing import Any
 
 from app.config import settings
@@ -11,199 +14,259 @@ from app.errors import ModelUnavailableError
 _model_load_lock = threading.Lock()
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
+PLANT_NAME_OVERRIDES = {
+    "Pepper,_bell": "Bell Pepper",
+    "Corn_(maize)": "Corn",
+    "Cherry_(including_sour)": "Cherry",
+}
 
-# PlantVillage class label mapping — maps model output to (plant, disease, is_healthy)
-DISEASE_CLASS_MAP = {
-    "Apple___Apple_scab": ("Apple", "Apple Scab", False),
-    "Apple___Black_rot": ("Apple", "Black Rot", False),
-    "Apple___Cedar_apple_rust": ("Apple", "Cedar Apple Rust", False),
-    "Apple___healthy": ("Apple", "Healthy", True),
-    "Blueberry___healthy": ("Blueberry", "Healthy", True),
-    "Cherry_(including_sour)___Powdery_mildew": ("Cherry", "Powdery Mildew", False),
-    "Cherry_(including_sour)___healthy": ("Cherry", "Healthy", True),
-    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": ("Corn", "Gray Leaf Spot", False),
-    "Corn_(maize)___Common_rust_": ("Corn", "Common Rust", False),
-    "Corn_(maize)___Northern_Leaf_Blight": ("Corn", "Northern Leaf Blight", False),
-    "Corn_(maize)___healthy": ("Corn", "Healthy", True),
-    "Grape___Black_rot": ("Grape", "Black Rot", False),
-    "Grape___Esca_(Black_Measles)": ("Grape", "Esca (Black Measles)", False),
-    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": ("Grape", "Leaf Blight", False),
-    "Grape___healthy": ("Grape", "Healthy", True),
-    "Orange___Haunglongbing_(Citrus_greening)": ("Orange", "Huanglongbing (Citrus Greening)", False),
-    "Peach___Bacterial_spot": ("Peach", "Bacterial Spot", False),
-    "Peach___healthy": ("Peach", "Healthy", True),
-    "Pepper,_bell___Bacterial_spot": ("Bell Pepper", "Bacterial Spot", False),
-    "Pepper,_bell___healthy": ("Bell Pepper", "Healthy", True),
-    "Potato___Early_blight": ("Potato", "Early Blight", False),
-    "Potato___Late_blight": ("Potato", "Late Blight", False),
-    "Potato___healthy": ("Potato", "Healthy", True),
-    "Raspberry___healthy": ("Raspberry", "Healthy", True),
-    "Soybean___healthy": ("Soybean", "Healthy", True),
-    "Squash___Powdery_mildew": ("Squash", "Powdery Mildew", False),
-    "Strawberry___Leaf_scorch": ("Strawberry", "Leaf Scorch", False),
-    "Strawberry___healthy": ("Strawberry", "Healthy", True),
-    "Tomato___Bacterial_spot": ("Tomato", "Bacterial Spot", False),
-    "Tomato___Early_blight": ("Tomato", "Early Blight", False),
-    "Tomato___Late_blight": ("Tomato", "Late Blight", False),
-    "Tomato___Leaf_Mold": ("Tomato", "Leaf Mold", False),
-    "Tomato___Septoria_leaf_spot": ("Tomato", "Septoria Leaf Spot", False),
-    "Tomato___Spider_mites Two-spotted_spider_mite": ("Tomato", "Spider Mites", False),
-    "Tomato___Target_Spot": ("Tomato", "Target Spot", False),
-    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": ("Tomato", "Yellow Leaf Curl Virus", False),
-    "Tomato___Tomato_mosaic_virus": ("Tomato", "Mosaic Virus", False),
-    "Tomato___healthy": ("Tomato", "Healthy", True),
-    "Apple Scab": ("Apple", "Apple Scab", False),
-    "Apple with Black Rot": ("Apple", "Black Rot", False),
-    "Cedar Apple Rust": ("Apple", "Cedar Apple Rust", False),
-    "Healthy Apple": ("Apple", "Healthy", True),
-    "Healthy Blueberry Plant": ("Blueberry", "Healthy", True),
-    "Cherry with Powdery Mildew": ("Cherry", "Powdery Mildew", False),
-    "Healthy Cherry Plant": ("Cherry", "Healthy", True),
-    "Corn (Maize) with Cercospora and Gray Leaf Spot": ("Corn", "Gray Leaf Spot", False),
-    "Corn (Maize) with Common Rust": ("Corn", "Common Rust", False),
-    "Corn (Maize) with Northern Leaf Blight": ("Corn", "Northern Leaf Blight", False),
-    "Healthy Corn (Maize) Plant": ("Corn", "Healthy", True),
-    "Grape with Black Rot": ("Grape", "Black Rot", False),
-    "Grape with Esca (Black Measles)": ("Grape", "Esca (Black Measles)", False),
-    "Grape with Isariopsis Leaf Spot": ("Grape", "Leaf Blight", False),
-    "Healthy Grape Plant": ("Grape", "Healthy", True),
-    "Orange with Citrus Greening": ("Orange", "Huanglongbing (Citrus Greening)", False),
-    "Peach with Bacterial Spot": ("Peach", "Bacterial Spot", False),
-    "Healthy Peach Plant": ("Peach", "Healthy", True),
-    "Bell Pepper with Bacterial Spot": ("Bell Pepper", "Bacterial Spot", False),
-    "Healthy Bell Pepper Plant": ("Bell Pepper", "Healthy", True),
-    "Potato with Early Blight": ("Potato", "Early Blight", False),
-    "Potato with Late Blight": ("Potato", "Late Blight", False),
-    "Healthy Potato Plant": ("Potato", "Healthy", True),
-    "Healthy Raspberry Plant": ("Raspberry", "Healthy", True),
-    "Healthy Soybean Plant": ("Soybean", "Healthy", True),
-    "Squash with Powdery Mildew": ("Squash", "Powdery Mildew", False),
-    "Strawberry with Leaf Scorch": ("Strawberry", "Leaf Scorch", False),
-    "Healthy Strawberry Plant": ("Strawberry", "Healthy", True),
-    "Tomato with Bacterial Spot": ("Tomato", "Bacterial Spot", False),
-    "Tomato with Early Blight": ("Tomato", "Early Blight", False),
-    "Tomato with Late Blight": ("Tomato", "Late Blight", False),
-    "Tomato with Leaf Mold": ("Tomato", "Leaf Mold", False),
-    "Tomato with Septoria Leaf Spot": ("Tomato", "Septoria Leaf Spot", False),
-    "Tomato with Spider Mites or Two-spotted Spider Mite": ("Tomato", "Spider Mites", False),
-    "Tomato with Target Spot": ("Tomato", "Target Spot", False),
-    "Tomato Yellow Leaf Curl Virus": ("Tomato", "Yellow Leaf Curl Virus", False),
-    "Tomato Mosaic Virus": ("Tomato", "Mosaic Virus", False),
-    "Healthy Tomato Plant": ("Tomato", "Healthy", True),
+DISEASE_NAME_OVERRIDES = {
+    "Apple_scab": "Apple Scab",
+    "Black_rot": "Black Rot",
+    "Cedar_apple_rust": "Cedar Apple Rust",
+    "Powdery_mildew": "Powdery Mildew",
+    "Cercospora_leaf_spot Gray_leaf_spot": "Gray Leaf Spot",
+    "Common_rust_": "Common Rust",
+    "Northern_Leaf_Blight": "Northern Leaf Blight",
+    "Esca_(Black_Measles)": "Esca (Black Measles)",
+    "Leaf_blight_(Isariopsis_Leaf_Spot)": "Leaf Blight",
+    "Haunglongbing_(Citrus_greening)": "Huanglongbing (Citrus Greening)",
+    "Bacterial_spot": "Bacterial Spot",
+    "Early_blight": "Early Blight",
+    "Late_blight": "Late Blight",
+    "Leaf_scorch": "Leaf Scorch",
+    "Leaf_Mold": "Leaf Mold",
+    "Septoria_leaf_spot": "Septoria Leaf Spot",
+    "Spider_mites Two-spotted_spider_mite": "Spider Mites",
+    "Target_Spot": "Target Spot",
+    "Tomato_Yellow_Leaf_Curl_Virus": "Yellow Leaf Curl Virus",
+    "Tomato_mosaic_virus": "Mosaic Virus",
+    "healthy": "Healthy",
 }
 
 
-async def run_hf_inference(image_bytes: bytes) -> list[dict[str, str | float]]:
-    """Run image classification with the locally loaded Hugging Face model."""
-    return await asyncio.to_thread(_run_local_hf_inference, image_bytes)
+@dataclass
+class CustomModelBundle:
+    model: Any
+    arch: str
+    classes: list[str]
+    eval_transform: Any
+    confidence_threshold: float
+    centroids: Any
+    cos_sim_threshold: float
+    energy_threshold: float | None
+    max_entropy_ratio: float
+
+
+def _resolve_backend_path(raw_path: str) -> Path:
+    path = Path(raw_path).expanduser()
+    if not path.is_absolute():
+        path = BACKEND_DIR / path
+    return path.resolve()
+
+
+def _build_custom_architecture(arch: str, num_classes: int, dropout: float):
+    import torch.nn as nn
+    from torchvision import models
+
+    if arch == "efficientnet_b0":
+        model = models.efficientnet_b0(weights=None)
+        in_features = model.classifier[1].in_features
+        model.classifier = nn.Sequential(
+            nn.Dropout(p=dropout, inplace=True),
+            nn.Linear(in_features, num_classes),
+        )
+        return model
+
+    if arch == "mobilenet_v3_large":
+        model = models.mobilenet_v3_large(weights=None)
+        in_features = model.classifier[3].in_features
+        model.classifier[2] = nn.Dropout(p=dropout, inplace=True)
+        model.classifier[3] = nn.Linear(in_features, num_classes)
+        return model
+
+    raise ValueError(f"Unsupported custom model architecture: {arch}")
 
 
 @lru_cache(maxsize=1)
-def _load_local_model(model_name: str) -> tuple[Any, Any]:
-    if not model_name.strip():
-        raise ModelUnavailableError() from ValueError("HF_MODEL_NAME is not configured")
+def _load_custom_model_cached(model_path_str: str, metadata_path_str: str) -> CustomModelBundle:
+    if not model_path_str.strip():
+        raise ModelUnavailableError() from ValueError("CUSTOM_MODEL_PATH is not configured")
 
-    model_dir = Path(model_name).expanduser()
-    if not model_dir.is_absolute():
-        model_dir = BACKEND_DIR / model_dir
-    model_dir = model_dir.resolve()
-
-    if not model_dir.is_dir():
+    ckpt_path = _resolve_backend_path(model_path_str)
+    if not ckpt_path.is_file():
         raise ModelUnavailableError() from FileNotFoundError(
-            f"Local model directory does not exist: {model_dir}"
+            f"Custom model checkpoint not found: {ckpt_path}"
         )
 
-    required_files = ["config.json", "preprocessor_config.json"]
-    missing_files = [name for name in required_files if not (model_dir / name).is_file()]
-    has_safetensors = any(
-        (model_dir / filename).is_file()
-        for filename in ("model.safetensors", "model.safetensors.index.json")
-    )
-    has_pytorch_weights = any(
-        (model_dir / filename).is_file()
-        for filename in ("pytorch_model.bin", "pytorch_model.bin.index.json")
-    )
-
-    if not has_safetensors and not has_pytorch_weights:
-        missing_files.append("model.safetensors or pytorch_model.bin")
-    if missing_files:
-        raise ModelUnavailableError() from FileNotFoundError(
-            f"Local model directory {model_dir} is missing: {', '.join(missing_files)}"
-        )
+    meta_path = _resolve_backend_path(metadata_path_str) if metadata_path_str.strip() else None
 
     try:
-        from transformers import AutoConfig, AutoImageProcessor, AutoModelForImageClassification
+        import torch
+        from torchvision import transforms
 
-        model_path = str(model_dir)
-        processor = AutoImageProcessor.from_pretrained(
-            model_path,
-            local_files_only=True,
-            use_fast=False,
-        )
-        config = AutoConfig.from_pretrained(model_path, local_files_only=True)
-        model = AutoModelForImageClassification.from_pretrained(
-            model_path,
-            config=config,
-            local_files_only=True,
-            use_safetensors=has_safetensors,
-        )
+        device = torch.device("cpu")
+        ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
+        arch = ckpt["arch"]
+        classes: list[str] = list(ckpt["classes"])
+        num_classes = int(ckpt.get("num_classes", len(classes)))
+        dropout = float(ckpt.get("config", {}).get("dropout", 0.25))
+
+        model = _build_custom_architecture(arch=arch, num_classes=num_classes, dropout=dropout)
+        model.load_state_dict(ckpt["model_state_dict"])
+        model.to(device)
         model.eval()
-        return processor, model
+
+        metadata: dict[str, Any] = {}
+        if meta_path and meta_path.is_file():
+            with open(meta_path, "r", encoding="utf-8") as f:
+                metadata = json.load(f)
+
+        preproc = metadata.get("preprocessing") or ckpt.get("preprocessing") or {}
+        image_size = int(preproc.get("image_size", 224))
+        mean = list(preproc.get("mean", [0.485, 0.456, 0.406]))
+        std = list(preproc.get("std", [0.229, 0.224, 0.225]))
+
+        eval_transform = transforms.Compose([
+            transforms.Resize((image_size, image_size)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=mean, std=std),
+        ])
+
+        ood_cal = metadata.get("ood_calibration", {})
+        centroids_list = ood_cal.get("centroids")
+        centroids = (
+            torch.tensor(centroids_list, dtype=torch.float32, device=device)
+            if centroids_list is not None
+            else None
+        )
+        cos_sim_threshold = float(ood_cal.get("cos_sim_threshold", 0.50))
+        energy_threshold = (
+            float(ood_cal["energy_threshold"]) if "energy_threshold" in ood_cal else None
+        )
+        default_thresh = float(metadata.get("confidence_threshold", settings.CONFIDENCE_THRESHOLD))
+
+        return CustomModelBundle(
+            model=model,
+            arch=arch,
+            classes=classes,
+            eval_transform=eval_transform,
+            confidence_threshold=default_thresh,
+            centroids=centroids,
+            cos_sim_threshold=cos_sim_threshold,
+            energy_threshold=energy_threshold,
+            max_entropy_ratio=0.55,
+        )
+    except ModelUnavailableError:
+        raise
     except Exception as exc:
         raise ModelUnavailableError() from exc
 
 
-def _run_local_hf_inference(image_bytes: bytes) -> list[dict[str, str | float]]:
-    import torch
-    from PIL import Image
-
+def load_custom_model() -> CustomModelBundle:
+    """Load and cache the custom-trained PyTorch model once."""
     with _model_load_lock:
-        processor, model = _load_local_model(settings.HF_MODEL_NAME)
+        return _load_custom_model_cached(
+            settings.CUSTOM_MODEL_PATH,
+            settings.CUSTOM_MODEL_METADATA_PATH,
+        )
 
-    with Image.open(io.BytesIO(image_bytes)) as image:
-        inputs = processor(images=image.convert("RGB"), return_tensors="pt")
 
-    with torch.no_grad():
-        outputs = model(**inputs)
+def _run_custom_inference_sync(image_bytes: bytes) -> dict[str, Any]:
+    import torch
+    import torch.nn.functional as F
+    from PIL import Image, ImageOps
 
-    probabilities = torch.nn.functional.softmax(outputs.logits, dim=-1)
-    top_probabilities, top_indices = torch.topk(
-        probabilities,
-        min(3, probabilities.shape[-1]),
-        dim=-1,
-    )
+    bundle = load_custom_model()
 
-    return [
+    with Image.open(io.BytesIO(image_bytes)) as img:
+        rgb = ImageOps.exif_transpose(img).convert("RGB")
+
+    tensor = bundle.eval_transform(rgb).unsqueeze(0)
+
+    with torch.inference_mode():
+        feats = bundle.model.features(tensor)
+        pooled = bundle.model.avgpool(feats)
+        emb = torch.flatten(pooled, 1)
+        logits = bundle.model.classifier(emb)
+        probs = F.softmax(logits, dim=1)[0]
+
+        energy = float((-torch.logsumexp(logits, dim=1))[0].item())
+        entropy = float((-(probs * torch.log(probs.clamp(min=1e-12))).sum()).item())
+        entropy_ratio = entropy / math.log(max(2, len(bundle.classes)))
+
+        max_cos_sim: float | None = None
+        if bundle.centroids is not None:
+            emb_norm = F.normalize(emb, p=2, dim=1)
+            cos_sims = torch.matmul(emb_norm, bundle.centroids.T)
+            max_cos_sim = float(cos_sims.max(dim=1).values[0].item())
+
+    top_k = min(5, len(bundle.classes))
+    top_probs, top_indices = torch.topk(probs, k=top_k)
+    predictions = [
         {
-            "label": model.config.id2label[index.item()],
-            "score": probability.item(),
+            "label": bundle.classes[int(idx)],
+            "score": round(float(prob), 5),
         }
-        for probability, index in zip(top_probabilities[0], top_indices[0])
+        for prob, idx in zip(top_probs.tolist(), top_indices.tolist())
     ]
 
+    best_conf = float(predictions[0]["score"])
+    threshold = max(settings.CONFIDENCE_THRESHOLD, bundle.confidence_threshold)
 
-def parse_prediction(predictions: list) -> dict:
-    """
-    Parse the top prediction from local model output.
-    Returns normalized prediction dict.
-    """
+    rejection_reasons: list[str] = []
+    if best_conf < threshold:
+        rejection_reasons.append(f"low_confidence ({best_conf:.3f} < {threshold:.3f})")
+    if max_cos_sim is not None and max_cos_sim < bundle.cos_sim_threshold:
+        rejection_reasons.append(f"ood_feature_distance ({max_cos_sim:.3f} < {bundle.cos_sim_threshold:.3f})")
+    if bundle.energy_threshold is not None and energy > bundle.energy_threshold:
+        rejection_reasons.append(f"high_energy_ood ({energy:.3f} > {bundle.energy_threshold:.3f})")
+    if entropy_ratio > bundle.max_entropy_ratio:
+        rejection_reasons.append(f"high_entropy ({entropy_ratio:.3f} > {bundle.max_entropy_ratio:.3f})")
+
+    return {
+        "predictions": predictions,
+        "is_inconclusive": len(rejection_reasons) > 0,
+        "rejection_reasons": rejection_reasons,
+    }
+
+
+async def run_custom_inference(image_bytes: bytes) -> dict[str, Any]:
+    """Run image classification with the custom-trained PyTorch model."""
+    return await asyncio.to_thread(_run_custom_inference_sync, image_bytes)
+
+
+def _format_class_label(label: str) -> tuple[str, str, bool]:
+    if "___" in label:
+        raw_plant, raw_disease = label.split("___", 1)
+    else:
+        raw_plant, raw_disease = "Unknown", label
+
+    plant = PLANT_NAME_OVERRIDES.get(raw_plant, raw_plant.replace("_", " ").strip())
+    disease = DISEASE_NAME_OVERRIDES.get(raw_disease, raw_disease.replace("_", " ").strip())
+    is_healthy = "healthy" in raw_disease.lower()
+    return plant, disease, is_healthy
+
+
+def parse_prediction(inference_output: dict[str, Any] | list) -> dict[str, Any]:
+    """Parse custom model output into normalized diagnosis fields."""
+    if isinstance(inference_output, list):
+        predictions = inference_output
+        is_inconclusive = False
+        rejection_reasons = []
+    else:
+        predictions = inference_output.get("predictions", [])
+        is_inconclusive = bool(inference_output.get("is_inconclusive", False))
+        rejection_reasons = list(inference_output.get("rejection_reasons", []))
+
     if not predictions:
         raise ValueError("The model returned no predictions.")
 
     top = predictions[0]
-    label = top.get("label", "")
-    confidence = float(top.get("score", 0))
-
-    # Map label to structured output
-    mapped = DISEASE_CLASS_MAP.get(label)
-    if mapped:
-        plant, disease, is_healthy = mapped
-    else:
-        # Fallback: parse the label string
-        parts = label.replace("___", " — ").replace("_", " ").split(" — ")
-        plant = parts[0] if parts else "Unknown"
-        disease = parts[1] if len(parts) > 1 else label
-        is_healthy = "healthy" in label.lower()
+    label = str(top.get("label", ""))
+    confidence = float(top.get("score", 0.0))
+    plant, disease, is_healthy = _format_class_label(label)
+    low_confidence = is_inconclusive or (confidence < settings.CONFIDENCE_THRESHOLD)
 
     return {
         "label": label,
@@ -211,6 +274,7 @@ def parse_prediction(predictions: list) -> dict:
         "disease": disease,
         "confidence": round(confidence, 4),
         "is_healthy": is_healthy,
-        "is_low_confidence": confidence < settings.CONFIDENCE_THRESHOLD,
-        "raw_predictions": predictions[:5],  # Top-5 only
+        "is_low_confidence": low_confidence,
+        "rejection_reasons": rejection_reasons,
+        "raw_predictions": predictions[:5],
     }

@@ -1,0 +1,90 @@
+{
+  "arch": "mobilenet_v3_large",
+  "test_samples": 10849,
+  "test_accuracy": 0.9529,
+  "macro_precision": 0.94502,
+  "macro_recall": 0.93313,
+  "macro_f1": 0.93774,
+  "weighted_precision": 0.95339,
+  "weighted_recall": 0.9529,
+  "weighted_f1": 0.95241,
+  "mean_inference_ms": 32.98,
+  "model_size_mb": 16.41,
+  "top_confused_pairs": [
+    {
+      "true_class": "Tomato___Target_Spot",
+      "predicted_class": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "count": 34
+    },
+    {
+      "true_class": "Grape___Black_rot",
+      "predicted_class": "Grape___Esca_(Black_Measles)",
+      "count": 18
+    },
+    {
+      "true_class": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "predicted_class": "Corn_(maize)___Northern_Leaf_Blight",
+      "count": 15
+    },
+    {
+      "true_class": "Tomato___Bacterial_spot",
+      "predicted_class": "Tomato___Septoria_leaf_spot",
+      "count": 15
+    },
+    {
+      "true_class": "Pepper,_bell___Bacterial_spot",
+      "predicted_class": "Pepper,_bell___healthy",
+      "count": 13
+    },
+    {
+      "true_class": "Tomato___Late_blight",
+      "predicted_class": "Potato___Late_blight",
+      "count": 13
+    },
+    {
+      "true_class": "Tomato___Early_blight",
+      "predicted_class": "Tomato___Late_blight",
+      "count": 12
+    },
+    {
+      "true_class": "Tomato___Early_blight",
+      "predicted_class": "Tomato___Septoria_leaf_spot",
+      "count": 11
+    },
+    {
+      "true_class": "Corn_(maize)___Northern_Leaf_Blight",
+      "predicted_class": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "count": 9
+    },
+    {
+      "true_class": "Tomato___Early_blight",
+      "predicted_class": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+      "count": 8
+    },
+    {
+      "true_class": "Tomato___Septoria_leaf_spot",
+      "predicted_class": "Tomato___Leaf_Mold",
+      "count": 8
+    },
+    {
+      "true_class": "Tomato___Spider_mites Two-spotted_spider_mite",
+      "predicted_class": "Tomato___Target_Spot",
+      "count": 8
+    },
+    {
+      "true_class": "Tomato___Target_Spot",
+      "predicted_class": "Tomato___Early_blight",
+      "count": 8
+    },
+    {
+      "true_class": "Tomato___Target_Spot",
+      "predicted_class": "Tomato___Septoria_leaf_spot",
+      "count": 8
+    },
+    {
+      "true_class": "Tomato___Bacterial_spot",
+      "predicted_class": "Tomato___Early_blight",
+      "count": 7
+    }
+  ]
+}

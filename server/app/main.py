@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import asyncio
 import logging
 from uuid import uuid4
 
@@ -25,12 +26,20 @@ from app.routers import auth, chat, diagnosis, history, plants, feedback
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialize database on startup."""
+    """Initialize database and preload custom ML model on startup."""
     try:
         await init_db()
     except Exception as exc:
         logging.getLogger("agridiag.startup").error(
             "Database initialization failed on startup: %s", exc
+        )
+    try:
+        from app.ml.inference import load_custom_model
+
+        await asyncio.to_thread(load_custom_model)
+    except Exception as exc:
+        logging.getLogger("agridiag.startup").warning(
+            "Custom ML model preload skipped/failed on startup: %s", exc
         )
     # Ensure upload directory exists
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)

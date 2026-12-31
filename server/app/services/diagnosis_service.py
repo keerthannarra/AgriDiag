@@ -5,8 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import DiagnosisFailedError, ModelUnavailableError
-from app.ml.inference import run_hf_inference, parse_prediction
-from app.ml.preprocessing import preprocess_image, validate_image
+from app.ml.inference import parse_prediction, run_custom_inference
+from app.ml.preprocessing import validate_image
 from app.models.diagnosis import Diagnosis
 from app.models.disease import Disease
 from app.services.storage_service import upload_diagnosis_image
@@ -77,12 +77,9 @@ async def process_diagnosis(
     # Step 2: Save original (Cloudinary when configured, else local disk)
     image_url = await asyncio.to_thread(upload_diagnosis_image, image_bytes, filename)
 
-    # Step 3: Preprocess
-    processed = preprocess_image(image_bytes)
-
-    # Step 4: Run inference
+    # Step 3: Run custom-trained model inference (handles RGB conversion + exact eval transforms)
     try:
-        raw_predictions = await run_hf_inference(processed)
+        raw_predictions = await run_custom_inference(image_bytes)
     except ModelUnavailableError:
         raise
     except Exception as exc:
@@ -94,8 +91,21 @@ async def process_diagnosis(
     except (TypeError, ValueError, KeyError) as exc:
         raise DiagnosisFailedError() from exc
 
-    # Step 6: Enrich with disease info
-    disease_info = await _get_disease_info(prediction["disease"], session)
+    # Step 6: Enrich with disease info (do not invent a diagnosis if inconclusive)
+    if prediction["is_low_confidence"]:
+        disease_info = {
+            "description": (
+                "Inconclusive result — the custom model's confidence is below the reliability "
+                "threshold or the image does not appear to match a supported plant leaf."
+            ),
+            "symptoms": [],
+            "causes": [],
+            "treatment": ["Upload a clear, close-up photo of a single affected leaf in natural light."],
+            "prevention": ["Consult a qualified agricultural expert before applying any treatment."],
+            "management": "No automated treatment recommended for inconclusive results.",
+        }
+    else:
+        disease_info = await _get_disease_info(prediction["disease"], session)
 
     # Step 7: Save to DB
     diagnosis = Diagnosis(
@@ -129,8 +139,8 @@ async def process_diagnosis(
         "is_healthy": prediction["is_healthy"],
         "is_low_confidence": prediction["is_low_confidence"],
         "low_confidence_warning": (
-            "The AI model is not sufficiently confident in this prediction. "
-            "Please upload a clearer image or consult an agricultural expert."
+            "Inconclusive result: the model is not sufficiently confident in this prediction. "
+            "Please upload a clearer leaf image or consult an agricultural expert."
         ) if prediction["is_low_confidence"] else None,
         "description": disease_info.get("description"),
         "symptoms": disease_info.get("symptoms", []),

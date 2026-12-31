@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, status
@@ -9,6 +10,7 @@ from app.models.user import User
 from app.models.diagnosis import Diagnosis
 from app.services.auth_service import get_current_user
 from app.services.diagnosis_service import process_diagnosis
+from app.services.storage_service import delete_diagnosis_image
 
 router = APIRouter()
 
@@ -85,5 +87,7 @@ async def delete_diagnosis(
     if not diagnosis or diagnosis.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Diagnosis not found")
 
+    image_url = diagnosis.image_url
     await session.delete(diagnosis)
     await session.commit()
+    await asyncio.to_thread(delete_diagnosis_image, image_url)

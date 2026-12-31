@@ -48,6 +48,24 @@ class Settings(BaseSettings):
     # File Upload
     UPLOAD_DIR: str = "uploads"
 
+    # Cloudinary Object Storage
+    CLOUDINARY_URL: str = ""
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
+    CLOUDINARY_FOLDER: str = "agridiag/diagnoses"
+
+    @property
+    def is_cloudinary_configured(self) -> bool:
+        return bool(
+            self.CLOUDINARY_URL
+            or (
+                self.CLOUDINARY_CLOUD_NAME
+                and self.CLOUDINARY_API_KEY
+                and self.CLOUDINARY_API_SECRET
+            )
+        )
+
     @property
     def ALLOWED_ORIGINS(self) -> List[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS_STR.split(",") if o.strip()]

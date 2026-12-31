@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 
 from sqlalchemy import select
@@ -5,10 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import DiagnosisFailedError, ModelUnavailableError
 from app.ml.inference import run_hf_inference, parse_prediction
-from app.ml.preprocessing import preprocess_image, save_upload, validate_image
+from app.ml.preprocessing import preprocess_image, validate_image
 from app.models.diagnosis import Diagnosis
 from app.models.disease import Disease
-from app.config import settings
+from app.services.storage_service import upload_diagnosis_image
 
 
 # Disease info database — fallback when PostgreSQL has no entry
@@ -73,8 +74,8 @@ async def process_diagnosis(
     # Step 1: Validate
     validate_image(image_bytes)
 
-    # Step 2: Save original
-    image_url = save_upload(image_bytes, settings.UPLOAD_DIR, filename)
+    # Step 2: Save original (Cloudinary when configured, else local disk)
+    image_url = await asyncio.to_thread(upload_diagnosis_image, image_bytes, filename)
 
     # Step 3: Preprocess
     processed = preprocess_image(image_bytes)

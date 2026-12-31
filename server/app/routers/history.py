@@ -1,3 +1,4 @@
+import asyncio
 from typing import Optional
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from app.database import get_db
 from app.models.diagnosis import Diagnosis
 from app.models.user import User
 from app.services.auth_service import get_current_user
+from app.services.storage_service import delete_diagnosis_image
 
 router = APIRouter()
 
@@ -102,5 +104,7 @@ async def delete_history(
     if not diagnosis or diagnosis.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Record not found")
 
+    image_url = diagnosis.image_url
     await session.delete(diagnosis)
     await session.commit()
+    await asyncio.to_thread(delete_diagnosis_image, image_url)
